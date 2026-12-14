@@ -39,6 +39,24 @@ jobs:
           sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
           gitleaks version
 
+      - name: Cache the Presidio venv
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/presidio-venv
+          key: presidio-venv-v1-${{ runner.os }}
+
+      - name: Install Presidio (content-home-address scoring layer)
+        run: |
+          set -euo pipefail
+          VENV="${{ runner.temp }}/presidio-venv"
+          if [ ! -x "$VENV/bin/python" ]; then
+            python3 -m venv "$VENV"
+            "$VENV/bin/pip" install --quiet presidio-analyzer
+            "$VENV/bin/python" -m spacy download en_core_web_sm
+          fi
+          "$VENV/bin/python" -c 'import presidio_analyzer; print("presidio ok")'
+          echo "PRESIDIO_SCAN_PYTHON=$VENV/bin/python" >> "$GITHUB_ENV"
+
       - name: Run repo-guard over the PR/push range
         env:
           SIDE: ""
