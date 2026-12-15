@@ -1,0 +1,17 @@
+{
+  "project": "Studio Org Profile",
+  "status": "private",
+  "public_urls": {
+    "site": null,
+    "demo": null,
+    "docs": null,
+    "interactive": null
+  },
+  "private_hosts": [],
+  "section": {
+    "include": true,
+    "group": "shared-infrastructure",
+    "blurb": "Organization profile and shared workflow home for the studio's GitHub org.",
+    "family_visible": false
+  }
+}
