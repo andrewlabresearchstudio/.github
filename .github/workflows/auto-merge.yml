@@ -1,14 +1,23 @@
 name: Enable Auto-Merge
 
-# Thin caller — there is NO arming logic in this file, by design.
+# Thin caller — there is NO logic in this file, by design.
 # The real logic and the central exceptions list live once in fleet-kit
 # (auto-merge/arm-auto-merge.sh + auto-merge/exceptions.txt), and this
-# file only forwards the pull_request event to fleet-kit's reusable
-# workflow — the same caller shape the fleet's Repo Guard workflows use.
+# file only forwards events to fleet-kit's reusable workflow — the same
+# caller shape the fleet's Repo Guard workflows use.
 # The caller maps the repo's FLEET_KIT_READ_TOKEN secret into the
 # kit's KIT_TOKEN parameter (the same read-only fleet-kit token the
 # Repo Guard caller passes). A repo named in fleet-kit's exceptions list gets a
 # green no-op run here: its auto-merge is never armed.
+#
+# Two forwards, one per event:
+#   - pull_request (opened/reopened/ready_for_review) -> the reusable
+#     workflow's arming leg.
+#   - push to main -> its branch-update leg: every open PR branch that
+#     fell behind main is updated, so strict required checks never leave
+#     a PR waiting on a human pressing "Update branch". Updating is not
+#     merging — excepted repos get branch updates too; only arming is
+#     excepted.
 
 on:
   pull_request:
@@ -16,6 +25,9 @@ on:
       - opened
       - reopened
       - ready_for_review
+  push:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -23,6 +35,13 @@ permissions:
 
 jobs:
   enable-auto-merge:
+    if: github.event_name == 'pull_request'
+    uses: andrewlabresearchstudio/fleet-kit/.github/workflows/auto-merge.yml@main
+    secrets:
+      KIT_TOKEN: ${{ secrets.FLEET_KIT_READ_TOKEN }}
+
+  update-pr-branches:
+    if: github.event_name == 'push'
     uses: andrewlabresearchstudio/fleet-kit/.github/workflows/auto-merge.yml@main
     secrets:
       KIT_TOKEN: ${{ secrets.FLEET_KIT_READ_TOKEN }}
